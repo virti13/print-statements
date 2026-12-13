@@ -1,155 +1,243 @@
-import math
-import random
-import pygame
 
-# Constants
-SCREEN_WIDTH = 800
-SCREEN_HEIGHT = 500
-PLAYER_START_X = 370
-PLAYER_START_Y = 380
-ENEMY_START_Y_MIN = 50
-ENEMY_START_Y_MAX = 150
-ENEMY_SPEED_X = 4
-ENEMY_SPEED_Y = 40
-BULLET_SPEED_Y = 10
-COLLISION_DISTANCE = 27
+# Import tkinter for GUI and ttk for improved widgets
+import tkinter as tk
+from tkinter import ttk, messagebox
 
-# Initialize Pygame
-pygame.init()
+# Import Pillow to handle JPG images
+from PIL import Image, ImageTk
 
-# Create the screen
-screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 
-# Background
-background = pygame.image.load('background.png')
+# Define the Restaurant Order Management class
+class RestaurantOrderManagement:
 
-# Caption and Icon
-pygame.display.set_caption("Space Invader")
-icon = pygame.image.load('ufo.png')
-pygame.display.set_icon(icon)
+    # Initialize the application
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Restaurant Management App")
+        self.root.geometry("800x600")
+        self.root.resizable(False, False)
 
-# Player
-playerImg = pygame.image.load('player.png')
-playerX = PLAYER_START_X
-playerY = PLAYER_START_Y
-playerX_change = 0
+        # Menu items and prices
+        self.menu_items = {
+            "FRIES MEAL": 2,
+            "LUNCH MEAL": 2,
+            "BURGER MEAL": 3,
+            "PIZZA MEAL": 4,
+            "CHEESE BURGER": 2.5,
+            "DRINKS": 1
+        }
 
-# Enemy
-enemyImg = []
-enemyX = []
-enemyY = []
-enemyX_change = []
-enemyY_change = []
-num_of_enemies = 6
+        self.exchange_rate = 82
 
-for _i in range(num_of_enemies):
-    enemyImg.append(pygame.image.load('enemy.png'))
-    enemyX.append(random.randint(0, SCREEN_WIDTH - 64))  # 64 is the size of the enemy
-    enemyY.append(random.randint(ENEMY_START_Y_MIN, ENEMY_START_Y_MAX))
-    enemyX_change.append(ENEMY_SPEED_X)
-    enemyY_change.append(ENEMY_SPEED_Y)
+        # Set up background image
+        self.setup_background(root)
 
-# Bullet
-bulletImg = pygame.image.load('bullet.png')
-bulletX = 0
-bulletY = PLAYER_START_Y
-bulletX_change = 0
-bulletY_change = BULLET_SPEED_Y
-bullet_state = "ready"
+        # Create a frame to hold widgets
+        frame = ttk.Frame(root)
+        frame.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
-# Score
-score_value = 0
-font = pygame.font.Font('freesansbold.ttf', 32)
-textX = 10
-textY = 10
+        # Heading label
+        ttk.Label(
+            frame,
+            text="Restaurant Order Management",
+            font=("Arial", 20, "bold")
+        ).grid(row=0, columnspan=3, padx=10, pady=10)
 
-# Game Over Text
-over_font = pygame.font.Font('freesansbold.ttf', 64)
+        self.menu_labels = {}
+        self.menu_quantities = {}
 
-def show_score(x, y):
-    # Display the current score on the screen.
-    score = font.render("Score : " + str(score_value), True, (255, 255, 255))
-    screen.blit(score, (x, y))
+        # Create menu labels and quantity entries
+        for i, (item, price) in enumerate(
+            self.menu_items.items(), start=1
+        ):
+            label = ttk.Label(
+                frame,
+                text=f"{item} (${price}):",
+                font=("Arial", 12)
+            )
+            label.grid(row=i, column=0, padx=10, pady=5)
 
-def game_over_text():
-    # Display the game over text
-    over_text = over_font.render("GAME OVER", True, (255, 255, 255))
-    screen.blit(over_text, (200, 250))
+            self.menu_labels[item] = label
 
-def player(x, y):
-    # Draw the player on the screen
-    screen.blit(playerImg, (x, y))
+            quantity_entry = ttk.Entry(frame, width=5)
+            quantity_entry.grid(row=i, column=1, padx=10, pady=5)
 
-def enemy(x, y, i):
-    # Draw an enemy on the screen
-    screen.blit(enemyImg[i], (x, y))
+            self.menu_quantities[item] = quantity_entry
 
-def fire_bullet(x, y):
-    # Fire a bullet from the player's position
-    global bullet_state
-    bullet_state = "fire"
-    screen.blit(bulletImg, (x + 16, y + 10))
+        # Currency selection
+        self.currency_var = tk.StringVar()
 
-def isCollision(enemyX, enemyY, bulletX, bulletY):
-    # Check if there is a collision between the enemy and a bullet
-    distance = math.sqrt((enemyX - bulletX) ** 2 + (enemyY - bulletY) ** 2)
-    return distance < COLLISION_DISTANCE
+        ttk.Label(
+            frame,
+            text="Currency:",
+            font=("Arial", 12)
+        ).grid(
+            row=len(self.menu_items) + 1,
+            column=0,
+            padx=10,
+            pady=5
+        )
 
-#Game loop
-running = True
-while running:
-    screen.fill((0, 0, 0))
-    screen.blit(background, (0, 0))
+        # Currency dropdown
+        currency_dropdown = ttk.Combobox(
+            frame,
+            textvariable=self.currency_var,
+            state="readonly",
+            width=18,
+            values=("USD", "INR")
+        )
 
-    for event in pygame.event.get():
-      if event.type == pygame.QUIT:
-          running = False
-      if event.type == pygame.KEYDOWN:
-          if event.key == pygame.K_LEFT:
-              playerX_change = -5
-          if event.key == pygame.K_RIGHT:
-              playerX_change = 5
-          if event.key == pygame.K_SPACE and bullet_state == "ready":
-              bulletX = playerX
-              fire_bullet(bulletX, bulletY)
-      if event.type == pygame.KEYUP and event.key in [pygame.K_LEFT, pygame.K_RIGHT]:
-          playerX_change = 0
+        currency_dropdown.grid(
+            row=len(self.menu_items) + 1,
+            column=1,
+            padx=10,
+            pady=5
+        )
 
-    # Player Movement
-    playerX += playerX_change
-    playerX = max(0, min(playerX, SCREEN_WIDTH - 64))  # 64 is the size of the player
+        currency_dropdown.current(0)
 
-    # Enemy Movement
-    for i in range(num_of_enemies):
-        if enemyY[i] > 340:  # Game Over Condition
-            for j in range(num_of_enemies):
-                enemyY[j] = 2000
-            game_over_text()
-            break
+        self.currency_var.trace_add(
+            "write",
+            self.update_menu_prices
+        )
 
-        enemyX[i] += enemyX_change[i]
-        if enemyX[i] <= 0 or enemyX[i] >= SCREEN_WIDTH - 64:
-            enemyX_change[i] *= -1
-            enemyY[i] += enemyY_change[i]
+        # Place Order button
+        order_button = ttk.Button(
+            frame,
+            text="Place Order",
+            command=self.place_order
+        )
 
-        # Collision Check
-        if isCollision(enemyX[i], enemyY[i], bulletX, bulletY):
-            bulletY = PLAYER_START_Y
-            bullet_state = "ready"
-            score_value += 1
-            enemyX[i] = random.randint(0, SCREEN_WIDTH - 64)
-            enemyY[i] = random.randint(ENEMY_START_Y_MIN, ENEMY_START_Y_MAX)
+        order_button.grid(
+            row=len(self.menu_items) + 2,
+            columnspan=3,
+            padx=10,
+            pady=10
+        )
 
-        enemy(enemyX[i], enemyY[i], i)
+    # Method to set up JPG background image
+    def setup_background(self, root):
 
-    # Bullet Movement
-    if bulletY <= 0:
-        bulletY = PLAYER_START_Y
-        bullet_state = "ready"
-    elif bullet_state == "fire":
-        fire_bullet(bulletX, bulletY)
-        bulletY -= bulletY_change
+        bg_width = 800
+        bg_height = 600
 
-    player(playerX, playerY)
-    show_score(textX, textY)
-    pygame.display.update()
+        canvas = tk.Canvas(
+            root,
+            width=bg_width,
+            height=bg_height,
+            highlightthickness=0
+        )
+
+        canvas.pack()
+
+        # Open JPG image
+        original_image = Image.open("bg.jpg")
+
+        # Resize image
+        original_image = original_image.resize(
+            (bg_width, bg_height),
+            Image.Resampling.LANCZOS
+        )
+
+        # Convert image for Tkinter
+        background_image = ImageTk.PhotoImage(original_image)
+
+        # Display background image
+        canvas.create_image(
+            0,
+            0,
+            anchor=tk.NW,
+            image=background_image
+        )
+
+        # Keep image reference
+        self.background_image = background_image
+
+    # Method to update menu prices
+    def update_menu_prices(self, *args):
+
+        currency = self.currency_var.get()
+
+        symbol = "₹" if currency == "INR" else "$"
+
+        rate = self.exchange_rate if currency == "INR" else 1
+
+        for item, label in self.menu_labels.items():
+
+            price = self.menu_items[item] * rate
+
+            label.config(
+                text=f"{item} ({symbol}{price}):"
+            )
+
+    # Method to place an order
+    def place_order(self):
+
+        total_cost = 0
+
+        order_summary = "Order Summary:\n"
+
+        currency = self.currency_var.get()
+
+        symbol = "₹" if currency == "INR" else "$"
+
+        rate = self.exchange_rate if currency == "INR" else 1
+
+        for item, entry in self.menu_quantities.items():
+
+            quantity = entry.get().strip()
+
+            if quantity == "":
+                quantity = "0"
+
+            if quantity.isdigit():
+
+                quantity = int(quantity)
+
+                price = self.menu_items[item] * rate
+
+                cost = quantity * price
+
+                total_cost += cost
+
+                if quantity > 0:
+
+                    order_summary += (
+                        f"{item}: {quantity} x "
+                        f"{symbol}{price} = {symbol}{cost}\n"
+                    )
+
+            else:
+                messagebox.showerror(
+                    "Invalid Quantity",
+                    f"Please enter a valid whole number for {item}."
+                )
+                return
+
+        if total_cost > 0:
+
+            order_summary += (
+                f"\nTotal Cost: {symbol}{total_cost}"
+            )
+
+            messagebox.showinfo(
+                "Order Placed",
+                order_summary
+            )
+
+        else:
+
+            messagebox.showerror(
+                "Error",
+                "Please order at least one item."
+            )
+
+
+# Main block to run the application
+if __name__ == "__main__":
+
+    root = tk.Tk()
+
+    app = RestaurantOrderManagement(root)
+
+    root.mainloop()
